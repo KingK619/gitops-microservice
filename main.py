@@ -6,5 +6,5 @@ app = FastAPI()
 def read_root():
     return {
         "status": "success",
-        "message": "Welcome to the GitOps Pipeline! (VERSION 2.0 IS LIVE!)"
+        "message": "Hello from the FULLY AUTOMATED GitOps Pipeline! (Version 3.0)"
     }

@@ -1,0 +1,55 @@
+name: GitOps CI/CD Pipeline
+
+on:
+  push:
+    branches: ['main'] # Triggers whenever you push to main
+
+env:
+  # CHANGE THESE TWO LINES!
+  ACR_LOGIN_SERVER: gitopsregistryyourinitials9922.azurecr.io # e.g. gitopsregistry9922.azurecr.io
+  IMAGE_NAME: fast-api-microservice
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Login to Azure Container Registry
+        uses: azure/docker-login@v1
+        with:
+          login-server: ${{ env.ACR_LOGIN_SERVER }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Build and Push Docker Image
+        run: |
+          # ${{ github.sha }} is the unique ID for this code change!
+          IMAGE_TAG=${{ github.sha }}
+          docker build -t ${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:$IMAGE_TAG .
+          docker push ${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:$IMAGE_TAG
+
+  update-gitops-manifest:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout GitOps Manifests Repo
+        uses: actions/checkout@v3
+        with:
+          # CHANGE THIS LINE TO YOUR GITHUB USERNAME!
+          repository: gitopsregistryyourinitials9922/gitops-manifests
+          token: ${{ secrets.GITOPS_PAT }}
+
+      - name: Update Kubernetes YAML and Push
+        run: |
+          IMAGE_TAG=${{ github.sha }}
+
+          # This Linux command searches the YAML file for 'image:' and dynamically replaces the tag
+          sed -i "s|image: .*|image: ${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:$IMAGE_TAG|g" application.yaml
+
+          git config user.name "GitHub Actions Bot"
+          git config user.email "actions@github.com"
+          git add application.yaml
+          git commit -m "Automated GitOps release: $IMAGE_TAG"
+          git push
