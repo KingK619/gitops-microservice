@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@v3
         with:
           # CHANGE THIS LINE TO YOUR GITHUB USERNAME!
-          repository: gitopsregistryyourinitials9922/gitops-manifests
+          repository: KingK619/gitops-manifests
           token: ${{ secrets.GITOPS_PAT }}
 
       - name: Update Kubernetes YAML and Push
